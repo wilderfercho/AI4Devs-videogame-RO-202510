@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # NO TOCAR ESTE ARCHIVO
 import os
 
@@ -26,7 +27,7 @@ def create_index_html(base_path):
         for item in directories:
             # Extrae el nombre del juego separándolo de las iniciales del nombre
             game_name = item.split('-')[0]
-            file.write(f'            <li><a href="{item}/index.html">{game_name}</a></li>\n')
+            file.write('            <li><a href="{0}/index.html">{1}</a></li>\n'.format(item, game_name))
 
         file.write('        </ul>\n')
         file.write('    </div>\n')

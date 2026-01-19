@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Invaders - WFS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0a0a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Menú de Inicio */
+        #menu {
+            text-align: center;
+            z-index: 100;
+            background: rgba(10, 10, 46, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            max-width: 600px;
+            width: 90%;
+        }
+
+        #menu h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff; }
+            to { text-shadow: 0 0 30px #00ffff, 0 0 60px #00ffff, 0 0 80px #00ffff; }
+        }
+
+        #playerNameInput {
+            padding: 15px;
+            font-size: 1.2em;
+            border: 2px solid #00ffff;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            color: #fff;
+            width: 100%;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        #playerNameInput:focus {
+            outline: none;
+            border-color: #00ff00;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            background: linear-gradient(45deg, #00ffff, #0080ff);
+            border: none;
+            border-radius: 10px;
+            color: #000;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.8);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Ranking */
+        #ranking {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        #ranking h2 {
+            margin-bottom: 15px;
+            color: #00ffff;
+        }
+
+        .ranking-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            border-left: 3px solid #00ffff;
+        }
+
+        .ranking-item:nth-child(1) {
+            border-left-color: #ffd700;
+            background: rgba(255, 215, 0, 0.2);
+        }
+
+        .ranking-item:nth-child(2) {
+            border-left-color: #c0c0c0;
+            background: rgba(192, 192, 192, 0.2);
+        }
+
+        .ranking-item:nth-child(3) {
+            border-left-color: #cd7f32;
+            background: rgba(205, 127, 50, 0.2);
+        }
+
+        /* Juego */
+        #gameContainer {
+            display: none;
+            text-align: center;
+        }
+
+        #gameCanvas {
+            border: 3px solid #00ffff;
+            border-radius: 10px;
+            background: #000;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+        }
+
+        #gameInfo {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            font-size: 1.2em;
+        }
+
+        .info-item {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #00ffff;
+        }
+
+        #gameOver {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10, 10, 46, 0.98);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 200;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+        }
+
+        #gameOver h2 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #ff0000;
+        }
+
+        #finalScore {
+            font-size: 1.5em;
+            margin: 20px 0;
+        }
+
+        /* Estrellas de fondo */
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #fff;
+            border-radius: 50%;
+            animation: twinkle 2s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Estrellas de fondo -->
+    <div id="stars"></div>
+
+    <!-- Menú de Inicio -->
+    <div id="menu">
+        <h1>🚀 SPACE INVADERS</h1>
+        <input type="text" id="playerNameInput" placeholder="Ingresa tu nombre" maxlength="20">
+        <div>
+            <button class="btn" onclick="startGame()">Nueva Partida</button>
+            <button class="btn" onclick="showRanking()">Ver Ranking</button>
+        </div>
+        <div id="ranking">
+            <h2>🏆 Ranking Top 10</h2>
+            <div id="rankingList"></div>
+        </div>
+    </div>
+
+    <!-- Contenedor del Juego -->
+    <div id="gameContainer">
+        <div id="gameInfo">
+            <div class="info-item">Jugador: <span id="playerNameDisplay"></span></div>
+            <div class="info-item">Puntos: <span id="score">0</span></div>
+            <div class="info-item">Vidas: <span id="lives">3</span></div>
+            <div class="info-item">Nivel: <span id="level">1</span></div>
+        </div>
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div style="margin-top: 20px;">
+            <p>Controles: ← → para mover, ESPACIO para disparar</p>
+        </div>
+    </div>
+
+    <!-- Pantalla Game Over -->
+    <div id="gameOver">
+        <h2>GAME OVER</h2>
+        <div id="finalScore"></div>
+        <button class="btn" onclick="returnToMenu()">Volver al Menú</button>
+    </div>
+
+    <script>
+        // ==================== SISTEMA DE RANKING ====================
+        function getRanking() {
+            const ranking = JSON.parse(localStorage.getItem('spaceInvaderRanking') || '[]');
+            return ranking.sort((a, b) => b.score - a.score).slice(0, 10);
+        }
+
+        function saveScore(playerName, score) {
+            const ranking = getRanking();
+            ranking.push({
+                name: playerName,
+                score: score,
+                date: new Date().toLocaleDateString()
+            });
+            ranking.sort((a, b) => b.score - a.score);
+            localStorage.setItem('spaceInvaderRanking', JSON.stringify(ranking.slice(0, 10)));
+        }
+
+        function displayRanking() {
+            const ranking = getRanking();
+            const rankingList = document.getElementById('rankingList');
+            rankingList.innerHTML = '';
+            
+            if (ranking.length === 0) {
+                rankingList.innerHTML = '<p style="padding: 20px; color: #888;">No hay puntajes aún. ¡Sé el primero!</p>';
+                return;
+            }
+
+            ranking.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'ranking-item';
+                div.innerHTML = `
+                    <span><strong>#${index + 1}</strong> ${item.name}</span>
+                    <span><strong>${item.score}</strong> pts - ${item.date}</span>
+                `;
+                rankingList.appendChild(div);
+            });
+        }
+
+        function showRanking() {
+            displayRanking();
+        }
+
+        // ==================== ESTRELLAS DE FONDO ====================
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 2 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // ==================== VARIABLES DEL JUEGO ====================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let gameRunning = false;
+        let currentPlayerName = '';
+
+        // Nave del jugador
+        const player = {
+            x: canvas.width / 2 - 25,
+            y: canvas.height - 60,
+            width: 50,
+            height: 40,
+            speed: 5,
+            color: '#00ffff'
+        };
+
+        // Balas del jugador
+        let bullets = [];
+
+        // Enemigos
+        let enemies = [];
+        let enemyBullets = [];
+        let enemyDirection = 1;
+        let enemySpeed = 1;
+
+        // Power-ups y elementos especiales
+        let powerUps = [];
+        let multipliers = [];
+
+        // Estado del juego
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        let scoreMultiplier = 1;
+        let multiplierTimer = 0;
+
+        // ==================== INICIALIZACIÓN ====================
+        function startGame() {
+            const playerName = document.getElementById('playerNameInput').value.trim();
+            if (!playerName) {
+                alert('Por favor, ingresa tu nombre');
+                return;
+            }
+
+            currentPlayerName = playerName;
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'block';
+            document.getElementById('playerNameDisplay').textContent = playerName;
+
+            // Resetear juego
+            gameRunning = true;
+            score = 0;
+            lives = 3;
+            level = 1;
+            scoreMultiplier = 1;
+            multiplierTimer = 0;
+            bullets = [];
+            enemyBullets = [];
+            powerUps = [];
+            multipliers = [];
+            enemySpeed = 1;
+            enemyDirection = 1;
+
+            // Posición inicial del jugador
+            player.x = canvas.width / 2 - 25;
+
+            // Crear enemigos
+            createEnemies();
+
+            // Iniciar loop del juego
+            gameLoop();
+        }
+
+        function createEnemies() {
+            enemies = [];
+            const rows = 4;
+            const cols = 10;
+            const spacing = 70;
+            const startX = (canvas.width - (cols * spacing)) / 2;
+            const startY = 50;
+
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col < cols; col++) {
+                    let type = 'normal'; // normal, bonus, malo
+                    let probability = Math.random();
+
+                    if (probability < 0.1) {
+                        type = 'bonus'; // 10% chance - da multiplicador
+                    } else if (probability < 0.2) {
+                        type = 'malo'; // 10% chance - resta puntos
+                    }
+
+                    enemies.push({
+                        x: startX + col * spacing,
+                        y: startY + row * 50,
+                        width: 40,
+                        height: 30,
+                        type: type,
+                        color: type === 'bonus' ? '#00ff00' : type === 'malo' ? '#ff0000' : '#ffff00'
+                    });
+                }
+            }
+        }
+
+        // ==================== DIBUJADO ====================
+        function drawPlayer() {
+            ctx.fillStyle = player.color;
+            // Cuerpo de la nave
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width / 2, player.y);
+            ctx.lineTo(player.x, player.y + player.height);
+            ctx.lineTo(player.x + player.width / 4, player.y + player.height - 10);
+            ctx.lineTo(player.x + player.width * 3/4, player.y + player.height - 10);
+            ctx.lineTo(player.x + player.width, player.y + player.height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Detalles
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(player.x + player.width / 2 - 5, player.y + 10, 10, 15);
+        }
+
+        function drawBullets() {
+            bullets.forEach(bullet => {
+                ctx.fillStyle = '#00ffff';
+                ctx.fillRect(bullet.x, bullet.y, 4, 10);
+            });
+        }
+
+        function drawEnemies() {
+            enemies.forEach(enemy => {
+                ctx.fillStyle = enemy.color;
+                ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+                
+                // Indicador visual del tipo
+                if (enemy.type === 'bonus') {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '16px Arial';
+                    ctx.fillText('×2', enemy.x + 10, enemy.y + 20);
+                } else if (enemy.type === 'malo') {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '16px Arial';
+                    ctx.fillText('-', enemy.x + 15, enemy.y + 20);
+                }
+            });
+        }
+
+        function drawEnemyBullets() {
+            enemyBullets.forEach(bullet => {
+                ctx.fillStyle = '#ff0000';
+                ctx.fillRect(bullet.x, bullet.y, 4, 10);
+            });
+        }
+
+        function drawPowerUps() {
+            powerUps.forEach(powerUp => {
+                ctx.fillStyle = powerUp.color;
+                ctx.beginPath();
+                ctx.arc(powerUp.x, powerUp.y, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '12px Arial';
+                ctx.fillText(powerUp.text, powerUp.x - 8, powerUp.y + 4);
+            });
+        }
+
+        function drawMultiplierIndicator() {
+            if (multiplierTimer > 0) {
+                ctx.fillStyle = '#00ff00';
+                ctx.font = '20px Arial';
+                ctx.fillText(`Multiplicador x${scoreMultiplier} activo!`, 10, 30);
+            }
+        }
+
+        // ==================== ACTUALIZACIÓN ====================
+        function updatePlayer() {
+            // Movimiento con teclado
+            if (keys['ArrowLeft'] && player.x > 0) {
+                player.x -= player.speed;
+            }
+            if (keys['ArrowRight'] && player.x < canvas.width - player.width) {
+                player.x += player.speed;
+            }
+        }
+
+        function updateBullets() {
+            bullets = bullets.filter(bullet => {
+                bullet.y -= 7;
+                return bullet.y > 0;
+            });
+        }
+
+        function updateEnemies() {
+            let moveDown = false;
+            enemies.forEach(enemy => {
+                enemy.x += enemySpeed * enemyDirection;
+                if (enemy.x <= 0 || enemy.x >= canvas.width - enemy.width) {
+                    moveDown = true;
+                }
+            });
+
+            if (moveDown) {
+                enemyDirection *= -1;
+                enemies.forEach(enemy => {
+                    enemy.y += 20;
+                });
+            }
+
+            // Disparos aleatorios de enemigos
+            if (Math.random() < 0.01) {
+                const shooter = enemies[Math.floor(Math.random() * enemies.length)];
+                enemyBullets.push({
+                    x: shooter.x + shooter.width / 2,
+                    y: shooter.y + shooter.height
+                });
+            }
+        }
+
+        function updateEnemyBullets() {
+            enemyBullets = enemyBullets.filter(bullet => {
+                bullet.y += 3;
+                return bullet.y < canvas.height;
+            });
+        }
+
+        function updatePowerUps() {
+            powerUps = powerUps.filter(powerUp => {
+                powerUp.y += 2;
+                return powerUp.y < canvas.height;
+            });
+        }
+
+        function updateMultiplier() {
+            if (multiplierTimer > 0) {
+                multiplierTimer--;
+                if (multiplierTimer === 0) {
+                    scoreMultiplier = 1;
+                }
+            }
+        }
+
+        // ==================== COLISIONES ====================
+        function checkCollisions() {
+            // Balas del jugador vs Enemigos
+            bullets.forEach((bullet, bulletIndex) => {
+                enemies.forEach((enemy, enemyIndex) => {
+                    if (bullet.x < enemy.x + enemy.width &&
+                        bullet.x + 4 > enemy.x &&
+                        bullet.y < enemy.y + enemy.height &&
+                        bullet.y + 10 > enemy.y) {
+                        
+                        // Calcular puntos según tipo
+                        let points = 10;
+                        if (enemy.type === 'bonus') {
+                            points = 50;
+                            // Activar multiplicador
+                            scoreMultiplier = 2;
+                            multiplierTimer = 300; // 5 segundos a 60fps
+                        } else if (enemy.type === 'malo') {
+                            points = -20; // Resta puntos
+                        }
+
+                        score += points * scoreMultiplier;
+                        if (score < 0) score = 0; // No permitir puntaje negativo
+
+                        // Crear power-up ocasional
+                        if (Math.random() < 0.1 && enemy.type === 'normal') {
+                            powerUps.push({
+                                x: enemy.x,
+                                y: enemy.y,
+                                type: 'life',
+                                color: '#ff00ff',
+                                text: '+1'
+                            });
+                        }
+
+                        bullets.splice(bulletIndex, 1);
+                        enemies.splice(enemyIndex, 1);
+                        updateScore();
+                    }
+                });
+            });
+
+            // Balas enemigas vs Jugador
+            enemyBullets.forEach((bullet, index) => {
+                if (bullet.x < player.x + player.width &&
+                    bullet.x + 4 > player.x &&
+                    bullet.y < player.y + player.height &&
+                    bullet.y + 10 > player.y) {
+                    lives--;
+                    enemyBullets.splice(index, 1);
+                    updateLives();
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+            });
+
+            // Enemigos vs Jugador (colisión directa)
+            enemies.forEach(enemy => {
+                if (enemy.x < player.x + player.width &&
+                    enemy.x + enemy.width > player.x &&
+                    enemy.y < player.y + player.height &&
+                    enemy.y + enemy.height > player.y) {
+                    lives = 0;
+                    updateLives();
+                    gameOver();
+                }
+            });
+
+            // Power-ups vs Jugador
+            powerUps.forEach((powerUp, index) => {
+                if (powerUp.x < player.x + player.width &&
+                    powerUp.x + 30 > player.x &&
+                    powerUp.y < player.y + player.height &&
+                    powerUp.y + 30 > player.y) {
+                    if (powerUp.type === 'life') {
+                        lives++;
+                        updateLives();
+                    }
+                    powerUps.splice(index, 1);
+                }
+            });
+
+            // Enemigos llegaron al final
+            enemies.forEach(enemy => {
+                if (enemy.y + enemy.height >= player.y) {
+                    gameOver();
+                }
+            });
+        }
+
+        // ==================== CONTROLES ====================
+        const keys = {};
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (e.key === ' ' && gameRunning) {
+                e.preventDefault();
+                shoot();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        function shoot() {
+            bullets.push({
+                x: player.x + player.width / 2 - 2,
+                y: player.y
+            });
+        }
+
+        // ==================== UI UPDATES ====================
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+        }
+
+        function updateLives() {
+            document.getElementById('lives').textContent = lives;
+        }
+
+        function updateLevel() {
+            document.getElementById('level').textContent = level;
+        }
+
+        // ==================== GAME LOOP ====================
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            // Limpiar canvas
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Actualizar
+            updatePlayer();
+            updateBullets();
+            updateEnemies();
+            updateEnemyBullets();
+            updatePowerUps();
+            updateMultiplier();
+            checkCollisions();
+
+            // Dibujar
+            drawEnemies();
+            drawEnemyBullets();
+            drawPowerUps();
+            drawBullets();
+            drawPlayer();
+            drawMultiplierIndicator();
+
+            // Verificar si todos los enemigos fueron eliminados
+            if (enemies.length === 0) {
+                level++;
+                updateLevel();
+                enemySpeed += 0.5;
+                createEnemies();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==================== GAME OVER ====================
+        function gameOver() {
+            gameRunning = false;
+            saveScore(currentPlayerName, score);
+            document.getElementById('finalScore').textContent = `Puntuación Final: ${score} puntos`;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        function returnToMenu() {
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'none';
+            document.getElementById('menu').style.display = 'block';
+            displayRanking();
+        }
+
+        // ==================== INICIALIZACIÓN ====================
+        createStars();
+        displayRanking();
+    </script>
+</body>
+</html>
